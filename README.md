@@ -1,0 +1,107 @@
+# SSH Keys
+
+Extensión de GNOME Shell para ver, desbloquear, bloquear y respaldar la configuración de llaves SSH desde la barra superior.
+
+UUID: `ssh-keys@alvaroeng98`
+
+## Requisitos
+
+- GNOME Shell 50 (probado en Fedora 44)
+- `ssh-add` y `ssh-keygen`
+- `zenity` (passphrase y selector de archivos)
+- Un agente SSH escuchando en `$XDG_RUNTIME_DIR/ssh-agent.socket`
+
+Las llaves privadas deben existir en `~/.ssh/` con su `.pub` correspondiente.
+
+## Qué hace
+
+El indicador en la barra muestra cada llave configurada como **cargada** o **bloqueada**. El icono cambia cuando hay al menos una llave en el agente.
+
+Desde el menú puedes:
+
+- Pulsar una llave para cargarla o quitarla del agente
+- **Desbloquear todas** (pide passphrase por cada llave que no esté cargada)
+- **Bloquear todas** (`ssh-add -D`)
+- **Exportar configuración** a un JSON
+- **Importar configuración** desde un JSON
+
+No copia ni mueve archivos de `~/.ssh`. Solo gestiona qué llaves están en el agente y qué lista se muestra en el menú.
+
+## Instalación
+
+Clona o copia el directorio de la extensión en:
+
+```text
+~/.local/share/gnome-shell/extensions/ssh-keys@alvaroeng98/
+```
+
+Compila el esquema de GSettings:
+
+```bash
+glib-compile-schemas ~/.local/share/gnome-shell/extensions/ssh-keys@alvaroeng98/schemas
+```
+
+Reinicia GNOME Shell (en Wayland, cierra sesión) y activa la extensión:
+
+```bash
+gnome-extensions enable ssh-keys@alvaroeng98
+```
+
+## Configuración de llaves
+
+La lista se guarda en GSettings (`org.gnome.shell.extensions.ssh-keys-manager`, clave `keys`): un JSON de entre 1 y 20 entradas. Cada entrada tiene:
+
+| Campo  | Descripción |
+|--------|-------------|
+| `name` | Etiqueta que aparece en el menú |
+| `file` | Nombre del archivo en `~/.ssh/` (sin ruta; no se permiten `/`, `\` ni `.` / `..`) |
+
+Valores predeterminados:
+
+```json
+[
+  {"name": "GitHub", "file": "id_ed25519"},
+  {"name": "Servidores", "file": "id_ed25519_servers"},
+  {"name": "Firma de commits", "file": "id_ed25519_signing"}
+]
+```
+
+Si el valor en GSettings es inválido, la extensión usa esa lista por defecto.
+
+### Exportar / importar
+
+El JSON de respaldo tiene esta forma:
+
+```json
+{
+  "version": 1,
+  "keys": [
+    {"name": "GitHub", "file": "id_ed25519"}
+  ]
+}
+```
+
+Ese archivo solo contiene nombres y archivos, no las llaves ni las passphrases.
+
+## Cómo desbloquea una llave
+
+1. Pide la passphrase con Zenity.
+2. Llama a `ssh-add` con `SSH_ASKPASS` apuntando a `unlock-askpass.sh`.
+3. El script imprime la passphrase que llegó por entorno (solo en memoria, no se escribe a disco).
+
+El agente usado es siempre `$XDG_RUNTIME_DIR/ssh-agent.socket`, no el de GCR/gnome-keyring salvo que sea el mismo socket.
+
+## Estructura
+
+```text
+extension.js          Indicador y menú
+metadata.json         Metadatos de la extensión
+unlock-askpass.sh     Helper de SSH_ASKPASS
+schemas/              GSettings
+```
+
+## Licencia
+
+[GPL-3.0-or-later](LICENSE). Puedes usarla, modificarla y redistribuirla bajo los términos de la GNU GPL versión 3 o cualquier versión posterior.
+
+El texto completo está en `LICENSE`. Repositorio: https://github.com/AlvaroEng98/ssh-keys-gnome-extension

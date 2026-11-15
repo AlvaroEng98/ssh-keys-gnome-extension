@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (C) 2026 AlvaroEng98 -->
 <schemalist>
   <schema id="org.gnome.shell.extensions.ssh-keys-manager" path="/org/gnome/shell/extensions/ssh-keys-manager/">
     <key name="keys" type="s">

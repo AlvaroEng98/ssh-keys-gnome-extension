@@ -1,5 +1,7 @@
 // SSH Keys: indicador para ver, desbloquear, bloquear y respaldar la configuración SSH.
 // Diseñada para GNOME Shell 50, Fedora 44 y el agente GCR de este equipo.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 AlvaroEng98
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
