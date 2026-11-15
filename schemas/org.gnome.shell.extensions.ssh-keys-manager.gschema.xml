@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.ssh-keys-manager" path="/org/gnome/shell/extensions/ssh-keys-manager/">
+    <key name="keys" type="s">
+      <default>'[{"name":"GitHub","file":"id_ed25519"},{"name":"Servidores","file":"id_ed25519_servers"},{"name":"Firma de commits","file":"id_ed25519_signing"}]'</default>
+      <summary>Llaves SSH configuradas</summary>
+      <description>Lista JSON de nombres y archivos de llaves SSH.</description>
+    </key>
+  </schema>
+</schemalist>

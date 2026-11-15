@@ -1,0 +1,9 @@
+{
+  "uuid": "ssh-keys@alvaroeng98",
+  "name": "SSH Keys",
+  "description": "Ver, desbloquear, bloquear y respaldar la configuración de llaves SSH desde la barra superior.",
+  "shell-version": ["50"],
+  "settings-schema": "org.gnome.shell.extensions.ssh-keys-manager",
+  "version": 1,
+  "url": "https://github.com/AlvaroEng98/ssh-keys-gnome-extension"
+}
