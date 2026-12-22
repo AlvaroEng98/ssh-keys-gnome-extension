@@ -73,8 +73,11 @@ function parseKeys(value) {
     return keys.map(key => ({name: key.name.trim(), file: key.file.trim()}));
 }
 
-async function askPassphrase(keyName) {
-    const result = await run(['zenity', '--password', `--title=Passphrase: ${keyName}`]);
+async function askPassphrase(keyName, retry = false) {
+    const title = retry
+        ? `Passphrase incorrecta — ${keyName}`
+        : `Passphrase: ${keyName}`;
+    const result = await run(['zenity', '--password', `--title=${title}`]);
     if (!result.ok)
         return null;
     return result.stdout.replace(/\r?\n$/, '');
@@ -217,34 +220,47 @@ class SshKeysIndicator extends PanelMenu.Button {
                 if (keyFingerprint && loaded.has(keyFingerprint))
                     continue;
 
-                const passphrase = await askPassphrase(key.name);
-                if (passphrase === null)
-                    continue;
+                let retry = false;
+                while (true) {
+                    const passphrase = await askPassphrase(key.name, retry);
+                    if (passphrase === null)
+                        break;
 
-                const marker = GLib.build_filenamev([
-                    GLib.get_user_runtime_dir(),
-                    `ssh-keys-askpass-${GLib.uuid_string_random()}`,
-                ]);
-                let result;
-                try {
-                    result = await run(
-                        ['ssh-add', GLib.build_filenamev([SSH_DIR, key.file])],
-                        {
-                            SSH_ASKPASS: this._extension.path + '/unlock-askpass.sh',
-                            SSH_ASKPASS_REQUIRE: 'force',
-                            SSH_KEY_PASSPHRASE: passphrase,
-                            SSH_KEY_ASKPASS_MARKER: marker,
-                        });
-                } finally {
+                    const marker = GLib.build_filenamev([
+                        GLib.get_user_runtime_dir(),
+                        `ssh-keys-askpass-${GLib.uuid_string_random()}`,
+                    ]);
+                    let result;
+                    let askpassUsed = false;
                     try {
-                        GLib.unlink(marker);
-                    } catch (error) {
-                        // El marcador puede no existir si ssh-add no invocó askpass.
+                        result = await run(
+                            ['ssh-add', GLib.build_filenamev([SSH_DIR, key.file])],
+                            {
+                                SSH_ASKPASS: this._extension.path + '/unlock-askpass.sh',
+                                SSH_ASKPASS_REQUIRE: 'force',
+                                SSH_KEY_PASSPHRASE: passphrase,
+                                SSH_KEY_ASKPASS_MARKER: marker,
+                            });
+                        askpassUsed = GLib.file_test(marker, GLib.FileTest.EXISTS);
+                    } finally {
+                        try {
+                            GLib.unlink(marker);
+                        } catch (error) {
+                            // El marcador puede no existir si ssh-add no invocó askpass.
+                        }
                     }
-                }
-                if (!result.ok) {
-                    const detail = result.stderr.trim() || 'passphrase incorrecta';
-                    Main.notify('SSH Keys', `No se pudo desbloquear ${key.name}: ${detail}`);
+
+                    if (result.ok)
+                        break;
+
+                    if (!askpassUsed) {
+                        const detail = result.stderr.trim() || 'error desconocido';
+                        Main.notify('SSH Keys', `No se pudo desbloquear ${key.name}: ${detail}`);
+                        break;
+                    }
+
+                    Main.notify('SSH Keys', `Passphrase incorrecta para ${key.name}. Inténtalo de nuevo.`);
+                    retry = true;
                 }
             }
         } catch (error) {

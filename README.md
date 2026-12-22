@@ -89,6 +89,8 @@ Ese archivo solo contiene nombres y archivos, no las llaves ni las passphrases.
 2. Llama a `ssh-add` con `SSH_ASKPASS` apuntando a `unlock-askpass.sh`.
 3. El script imprime la passphrase que llegó por entorno (solo en memoria, no se escribe a disco).
 
+Si la passphrase es incorrecta, avisa y vuelve a pedirla para la misma llave; al cancelar el diálogo se omite esa llave y se continúa con las demás.
+
 El agente usado es siempre `$XDG_RUNTIME_DIR/ssh-agent.socket`, no el de GCR/gnome-keyring salvo que sea el mismo socket.
 
 ## Estructura
