@@ -221,15 +221,31 @@ class SshKeysIndicator extends PanelMenu.Button {
                 if (passphrase === null)
                     continue;
 
-                const result = await run(
-                    ['ssh-add', GLib.build_filenamev([SSH_DIR, key.file])],
-                    {
-                        SSH_ASKPASS: this._extension.path + '/unlock-askpass.sh',
-                        SSH_ASKPASS_REQUIRE: 'force',
-                        SSH_KEY_PASSPHRASE: passphrase,
-                    });
-                if (!result.ok)
-                    Main.notify('SSH Keys', `No se pudo desbloquear ${key.name}: ${result.stderr.trim()}`);
+                const marker = GLib.build_filenamev([
+                    GLib.get_user_runtime_dir(),
+                    `ssh-keys-askpass-${GLib.uuid_string_random()}`,
+                ]);
+                let result;
+                try {
+                    result = await run(
+                        ['ssh-add', GLib.build_filenamev([SSH_DIR, key.file])],
+                        {
+                            SSH_ASKPASS: this._extension.path + '/unlock-askpass.sh',
+                            SSH_ASKPASS_REQUIRE: 'force',
+                            SSH_KEY_PASSPHRASE: passphrase,
+                            SSH_KEY_ASKPASS_MARKER: marker,
+                        });
+                } finally {
+                    try {
+                        GLib.unlink(marker);
+                    } catch (error) {
+                        // El marcador puede no existir si ssh-add no invocó askpass.
+                    }
+                }
+                if (!result.ok) {
+                    const detail = result.stderr.trim() || 'passphrase incorrecta';
+                    Main.notify('SSH Keys', `No se pudo desbloquear ${key.name}: ${detail}`);
+                }
             }
         } catch (error) {
             Main.notify('SSH Keys', `Error: ${error.message}`);
