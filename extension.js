@@ -236,7 +236,7 @@ class SshKeysIndicator extends PanelMenu.Button {
                         result = await run(
                             ['ssh-add', GLib.build_filenamev([SSH_DIR, key.file])],
                             {
-                                SSH_ASKPASS: this._extension.path + '/unlock-askpass.sh',
+                                SSH_ASKPASS: this._extension.path + '/unlock-askpass.js',
                                 SSH_ASKPASS_REQUIRE: 'force',
                                 SSH_KEY_PASSPHRASE: passphrase,
                                 SSH_KEY_ASKPASS_MARKER: marker,

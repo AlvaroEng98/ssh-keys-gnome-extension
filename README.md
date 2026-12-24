@@ -86,7 +86,7 @@ Ese archivo solo contiene nombres y archivos, no las llaves ni las passphrases.
 ## Cómo desbloquea una llave
 
 1. Pide la passphrase con Zenity.
-2. Llama a `ssh-add` con `SSH_ASKPASS` apuntando a `unlock-askpass.sh`.
+2. Llama a `ssh-add` con `SSH_ASKPASS` apuntando a `unlock-askpass.js`.
 3. El script imprime la passphrase que llegó por entorno (solo en memoria, no se escribe a disco).
 
 Si la passphrase es incorrecta, avisa y vuelve a pedirla para la misma llave; al cancelar el diálogo se omite esa llave y se continúa con las demás.
@@ -98,7 +98,7 @@ El agente usado es siempre `$XDG_RUNTIME_DIR/ssh-agent.socket`, no el de GCR/gno
 ```text
 extension.js          Indicador y menú
 metadata.json         Metadatos de la extensión
-unlock-askpass.sh     Helper de SSH_ASKPASS
+unlock-askpass.js     Helper de SSH_ASKPASS
 schemas/              GSettings
 ```
 
