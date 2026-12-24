@@ -12,7 +12,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 
+import {ASKPASS_HELPER} from './unlock-askpass.js';
+
 Gio._promisify(Gio.Subprocess.prototype, 'communicate_utf8_async', 'communicate_utf8_finish');
+Gio._promisify(Gio.File.prototype, 'load_contents_async', 'load_contents_finish');
+Gio._promisify(Gio.File.prototype, 'replace_contents_bytes_async', 'replace_contents_finish');
 
 const DEFAULT_KEYS = [
     {name: 'GitHub', file: 'id_ed25519'},
@@ -136,10 +140,18 @@ class SshKeysIndicator extends PanelMenu.Button {
         importItem.connect('activate', () => this._importConfiguration());
         this.menu.addMenuItem(importItem);
 
-        this.menu.connect('open-state-changed', (_menu, open) => {
+        this._menuOpenId = this.menu.connect('open-state-changed', (_menu, open) => {
             if (open)
                 this.refresh();
         });
+    }
+
+    destroy() {
+        if (this._menuOpenId) {
+            this.menu.disconnect(this._menuOpenId);
+            this._menuOpenId = 0;
+        }
+        super.destroy();
     }
 
     _readConfiguredKeys() {
@@ -236,7 +248,7 @@ class SshKeysIndicator extends PanelMenu.Button {
                         result = await run(
                             ['ssh-add', GLib.build_filenamev([SSH_DIR, key.file])],
                             {
-                                SSH_ASKPASS: this._extension.path + '/unlock-askpass.js',
+                                SSH_ASKPASS: GLib.build_filenamev([this._extension.path, ASKPASS_HELPER]),
                                 SSH_ASKPASS_REQUIRE: 'force',
                                 SSH_KEY_PASSPHRASE: passphrase,
                                 SSH_KEY_ASKPASS_MARKER: marker,
@@ -292,8 +304,9 @@ class SshKeysIndicator extends PanelMenu.Button {
                 keys: this._keys,
             };
             const json = `${JSON.stringify(configuration, null, 2)}\n`;
-            Gio.File.new_for_path(path).replace_contents(
-                json, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
+            const bytes = new GLib.Bytes(new TextEncoder().encode(json));
+            await Gio.File.new_for_path(path).replace_contents_bytes_async(
+                bytes, null, false, Gio.FileCreateFlags.REPLACE_DESTINATION, null);
             Main.notify('SSH Keys', `Configuración exportada en ${path}`);
         } catch (error) {
             Main.notify('SSH Keys', `No se pudo exportar: ${error.message}`);
@@ -306,7 +319,7 @@ class SshKeysIndicator extends PanelMenu.Button {
             if (!path)
                 return;
 
-            const [, contents] = Gio.File.new_for_path(path).load_contents(null);
+            const [contents] = await Gio.File.new_for_path(path).load_contents_async(null);
             const configuration = JSON.parse(decodeContents(contents));
             if (configuration.version !== 1)
                 throw new Error('Versión de configuración no compatible.');

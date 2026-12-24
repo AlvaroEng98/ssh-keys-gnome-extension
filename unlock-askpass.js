@@ -6,19 +6,26 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import System from 'system';
 
-const marker = GLib.getenv('SSH_KEY_ASKPASS_MARKER');
-if (marker !== null && marker !== '') {
-    try {
-        const stream = Gio.File.new_for_path(marker).create(Gio.FileCreateFlags.NONE, null);
-        stream.close(null);
-    } catch (e) {
+export const ASKPASS_HELPER = 'unlock-askpass.js';
+
+function main() {
+    const marker = GLib.getenv('SSH_KEY_ASKPASS_MARKER');
+    if (marker !== null && marker !== '') {
+        try {
+            const stream = Gio.File.new_for_path(marker).create(Gio.FileCreateFlags.NONE, null);
+            stream.close(null);
+        } catch (e) {
+            System.exit(1);
+        }
+    }
+
+    const passphrase = GLib.getenv('SSH_KEY_PASSPHRASE');
+    if (passphrase === null) {
         System.exit(1);
     }
+
+    print(passphrase);
 }
 
-const passphrase = GLib.getenv('SSH_KEY_PASSPHRASE');
-if (passphrase === null) {
-    System.exit(1);
-}
-
-print(passphrase);
+if (GLib.path_get_basename(System.programPath) === 'unlock-askpass.js')
+    main();
