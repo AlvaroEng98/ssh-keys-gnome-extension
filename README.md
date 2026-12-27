@@ -96,9 +96,11 @@ El agente usado es siempre `$XDG_RUNTIME_DIR/ssh-agent.socket`, no el de GCR/gno
 ## Estructura
 
 ```text
-extension.js          Indicador y menú
-metadata.json         Metadatos de la extensión
+extension.js          Entrada de la extensión: enable/disable
+indicator.js          Indicador, menú y export/import
+ssh.js                Helpers de agente y procesos SSH
 unlock-askpass.js     Helper de SSH_ASKPASS
+metadata.json         Metadatos de la extensión
 schemas/              GSettings
 ```
 
