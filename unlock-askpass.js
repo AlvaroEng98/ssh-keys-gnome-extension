@@ -27,5 +27,6 @@ function main() {
     print(passphrase);
 }
 
-if (GLib.path_get_basename(System.programPath) === 'unlock-askpass.js')
+const invocation = System.programPath ?? System.programInvocationName;
+if (invocation !== null && GLib.path_get_basename(invocation) === 'unlock-askpass.js')
     main();
