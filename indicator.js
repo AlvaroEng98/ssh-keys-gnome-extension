@@ -44,7 +44,6 @@ class SshKeysIndicator extends PanelMenu.Button {
         this._extension = extension;
         this._settings = extension.getSettings();
         this._busy = false;
-        this._keys = this._readConfiguredKeys();
 
         this._icon = new St.Icon({
             icon_name: 'dialog-password-symbolic',
@@ -98,17 +97,23 @@ class SshKeysIndicator extends PanelMenu.Button {
     }
 
     _saveConfiguredKeys(keys) {
-        this._keys = keys;
         this._settings.set_string('keys', JSON.stringify(keys));
     }
 
     async refresh() {
         try {
+            const keys = await ssh.resolveKeys(this._readConfiguredKeys());
             const loaded = await ssh.loadedFingerprints();
             this._keysSection.removeAll();
             let loadedCount = 0;
 
-            for (const key of this._keys) {
+            if (keys.length === 0) {
+                const empty = new PopupMenu.PopupMenuItem('Sin llaves SSH configuradas');
+                empty.setSensitive(false);
+                this._keysSection.addMenuItem(empty);
+            }
+
+            for (const key of keys) {
                 const keyFingerprint = await ssh.fingerprint(key.file);
                 const isLoaded = keyFingerprint !== null && loaded.has(keyFingerprint);
                 if (isLoaded)
@@ -218,7 +223,11 @@ class SshKeysIndicator extends PanelMenu.Button {
     }
 
     async _unlockAll() {
-        await this._unlockKeys(this._keys);
+        try {
+            await this._unlockKeys(await ssh.resolveKeys(this._readConfiguredKeys()));
+        } catch (error) {
+            Main.notify('SSH Keys', `Error: ${error.message}`);
+        }
     }
 
     async _lockAll() {
@@ -235,7 +244,7 @@ class SshKeysIndicator extends PanelMenu.Button {
 
             const configuration = {
                 version: 1,
-                keys: this._keys,
+                keys: this._readConfiguredKeys(),
             };
             const json = `${JSON.stringify(configuration, null, 2)}\n`;
             const bytes = new GLib.Bytes(new TextEncoder().encode(json));

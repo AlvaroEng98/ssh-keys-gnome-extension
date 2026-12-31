@@ -15,7 +15,9 @@ Las llaves privadas deben existir en `~/.ssh/` con su `.pub` correspondiente.
 
 ## Qué hace
 
-El indicador en la barra muestra cada llave configurada como **cargada** o **bloqueada**. El icono cambia cuando hay al menos una llave en el agente.
+El indicador en la barra muestra cada llave como **cargada** o **bloqueada**. El icono cambia cuando hay al menos una llave en el agente.
+
+Las llaves se descubren automáticamente de `~/.ssh/config`: cada `IdentityFile` de un bloque `Host` aparece en el menú. Así, al rotar una llave basta con generar el par nuevo y actualizar el `IdentityFile` en `~/.ssh/config`; no hay que tocar la configuración de la extensión.
 
 Desde el menú puedes:
 
@@ -49,12 +51,20 @@ gnome-extensions enable ssh-keys@alvaroeng98
 
 ## Configuración de llaves
 
-La lista se guarda en GSettings (`org.gnome.shell.extensions.ssh-keys-manager`, clave `keys`): un JSON de entre 1 y 20 entradas. Cada entrada tiene:
+La fuente principal es `~/.ssh/config`: se leen los `IdentityFile` de cada bloque `Host` (incluidos los archivos de `Include`, con comodines), se deduplican por archivo y se ignora lo que no apunte a un par existente dentro de `~/.ssh/`. La etiqueta del menú es el alias o alias del `Host` (p. ej. `digital, odoo, …`; los patrones con `*`, `?` o `!` no se usan como etiqueta).
+
+GSettings (`org.gnome.shell.extensions.ssh-keys-manager`, clave `keys`) se conserva como complemento: un JSON de entre 1 y 20 entradas con:
 
 | Campo  | Descripción |
 |--------|-------------|
-| `name` | Etiqueta que aparece en el menú |
+| `name` | Etiqueta del menú |
 | `file` | Nombre del archivo en `~/.ssh/` (sin ruta; no se permiten `/`, `\` ni `.` / `..`) |
+
+Su comportamiento:
+
+- Si `file` coincide con una llave descubierta en `~/.ssh/config`, `name` sustituye a la etiqueta automática (p. ej. `Servidores` para la llave compartida por varios hosts).
+- Si `file` no aparece en `~/.ssh/config`, se muestra como llave adicional (útil para la llave de firma de commits de Git).
+- Las entradas cuyo archivo o `.pub` no existe en `~/.ssh/` se omiten.
 
 Valores predeterminados:
 
@@ -67,6 +77,15 @@ Valores predeterminados:
 ```
 
 Si el valor en GSettings es inválido, la extensión usa esa lista por defecto.
+
+Las llaves de `~/.ssh/config` que no estén en `keys` usan la etiqueta derivada de sus alias de `Host`; para renombrarlas basta con añadirlas a `keys` (o usar **Importar configuración**).
+
+### Rotación de llaves
+
+1. Genera el par nuevo en `~/.ssh/`.
+2. Cambia el `IdentityFile` en `~/.ssh/config` al archivo nuevo.
+3. Abre el menú de la extensión: la llave nueva aparece como bloqueada y la vieja deja de listarse (si el archivo viejo sigue existiendo y estaba en `keys`, aparecerá como llave adicional hasta borrarlo del disco o de `keys`).
+4. Desbloquea la nueva con su passphrase.
 
 ### Exportar / importar
 
